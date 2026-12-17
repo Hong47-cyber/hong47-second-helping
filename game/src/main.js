@@ -5,6 +5,7 @@
 
 SH.startStall = function startStall(game, index, seedText) {
   game.run = SH.newRun(index, seedText || ('stall-' + index + '-house'));
+  game.run.rush = !!game.rushMode;
   game.run.leftCanvas = SH.renderPanelCanvas(game.run.stall, game.run.left);
   game.run.rightCanvas = SH.renderPanelCanvas(game.run.stall, game.run.right);
   game.run.startedAt = performance.now();
@@ -47,7 +48,7 @@ SH.panelClick = function panelClick(game, panel, x, y, now) {
     run.found++;
     run.combo++;
     run.bestCombo = Math.max(run.bestCombo, run.combo);
-    var gained = 200 + run.combo * 50;
+    var gained = (200 + run.combo * 50) * SH.rushHourScoreMultiplier(run);
     run.score += gained;
     SH.spawnSteamBurst(game, hit.x, hit.y);
     SH.soundFound(run.combo);
@@ -98,6 +99,11 @@ SH.doButton = function doButton(game, id) {
     var index = Math.min(game.save.unlocked - 1, SH.STALLS.length - 1);
     SH.startStall(game, index, 'remix-' + SH.todayKey() + '-' + index);
     SH.say(game, 'DAILY REMIX — today’s lies, freshly plated');
+  } else if (id === 'rush') {
+    var rushOn = SH.toggleRushHour(game);
+    SH.say(game, rushOn
+      ? 'RUSH HOUR — clock drains faster, lies pay double'
+      : 'Rush Hour off — back to a steady service');
   } else if (id === 'hint') {
     SH.useHint(game);
   } else if (id === 'lens') {
@@ -128,6 +134,7 @@ SH.pressKey = function pressKey(game, key) {
   var run = game.run;
   var k = key.toLowerCase();
   if (k === 'h') { SH.useHint(game); return 'hint'; }
+  if (k === 'r') { SH.doButton(game, 'rush'); return 'rush'; }
   if (k === 'l') { SH.doButton(game, 'lens'); return 'lens'; }
   if (k === 'm') { SH.doButton(game, 'mute'); return 'mute'; }
   if (k === 'p' || k === 'escape') {
@@ -164,8 +171,10 @@ function bootSecondHelping() {
     lastTick: performance.now(),
     keyboardCursor: false,
     frozen: false,
+    rushMode: false,
     helpReturn: 'play'
   };
+  game.rushMode = !!game.save.rush;
   SH.audio.muted = !!game.save.muted;
   game.titleRun = SH.newRun(2, 'stall-2-house');
   game.titleRun.leftCanvas = SH.renderPanelCanvas(game.titleRun.stall, game.titleRun.left);
@@ -237,7 +246,7 @@ function bootSecondHelping() {
   function frame(now) {
     if (game.screen === 'play' && !game.frozen && !game.run.finished) {
       var dt = (now - game.lastTick) / 1000;
-      game.run.secondsLeft -= dt;
+      game.run.secondsLeft -= dt * SH.rushHourDrainMultiplier(game.run);
       if (game.run.secondsLeft <= 0) {
         game.run.secondsLeft = 0;
         SH.finishRun(game, false);

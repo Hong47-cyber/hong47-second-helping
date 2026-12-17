@@ -23,49 +23,60 @@ SH.applyShotState = function applyShotState(game, shot) {
   var now = performance.now();
   game.frozen = true;
   if (shot === 1) {
-    /* Cover: bakery at mid-service, four stamped, five still hiding. */
-    SH.startStall(game, 2);
-    markFound(game, 4, now);
-    game.run.score = 1450;
+    /* Cover: waffle wagon in Rush Hour, five stamped, seven hiding. */
+    game.rushMode = true;
+    SH.startStall(game, 18);
+    markFound(game, 5, now);
+    game.run.score = 2650;
     game.run.hintsLeft = 2;
-    game.run.secondsLeft = 72;
-    game.run.message = 'SERVED! +450 — 5 left';
+    game.run.secondsLeft = 58;
+    game.run.message = 'SERVED! +900 — 7 left';
     game.run.messageUntil = now + 60000;
     var last = game.run.diffs.filter(function (d) { return d.found; })[3];
     if (last) SH.spawnSteamBurst(game, last.x, last.y);
     game.particles.forEach(function (pt) { pt.born = now - 260; });
   } else if (shot === 2) {
-    /* Night barbecue with the Steam Lens open on an unfound lie. */
-    SH.startStall(game, 10);
+    /* Midnight Melt, last stall, Steam Lens open on an unfound lie. */
+    game.rushMode = false;
+    SH.startStall(game, 27);
     markFound(game, 4, now);
     game.run.score = 1980;
     game.run.hintsLeft = 1;
-    game.run.secondsLeft = 48;
+    game.run.secondsLeft = 41;
     var hidden = game.run.diffs.filter(function (d) { return !d.found; });
+    /* Lens on a shelf lie whose twin is visibly different, not a
+       missing piece: both magnified jars should read at a glance. */
     var shelfHidden = hidden.filter(function (d) {
-      return d.y > 120 && d.y < 300 && d.x > 110 && d.x < 480;
+      return d.y > 120 && d.y < 320 && d.x > 110 && d.x < 480 &&
+        (d.type === 'recoloured' || d.type === 'label');
     });
     var target = shelfHidden[0] || hidden[Math.floor(hidden.length / 2)];
     game.run.lensOn = true;
     game.run.lensX = SH.clamp(target.x, 110, SH.PANEL_W - 110);
     game.run.lensY = SH.clamp(target.y, 110, SH.PANEL_H - 110);
-    game.run.hintQuadrant = (hidden[0].x < SH.PANEL_W / 2 ? 0 : 1) +
-      (hidden[0].y < SH.PANEL_H / 2 ? 0 : 2);
+    /* Chef glows a quadrant away from the lens so both read. */
+    var hinted = hidden.filter(function (d) {
+      return d !== target && d.y >= SH.PANEL_H / 2 && d.x < SH.PANEL_W / 2;
+    })[0] || hidden[0];
+    game.run.hintQuadrant = (hinted.x < SH.PANEL_W / 2 ? 0 : 1) +
+      (hinted.y < SH.PANEL_H / 2 ? 0 : 2);
     game.run.hintUntil = now + 60000;
   } else if (shot === 3) {
-    game.save.unlocked = 9;
-    game.save.stars = { 0: 3, 1: 3, 2: 2, 3: 3, 4: 2, 5: 1, 6: 2, 7: 1 };
+    game.save.unlocked = 19;
+    game.save.stars = { 0: 3, 1: 3, 2: 2, 3: 3, 4: 2, 5: 1, 6: 2, 7: 1,
+      8: 3, 9: 2, 10: 2, 11: 1, 12: 2, 13: 1, 14: 3, 15: 2, 16: 1, 17: 2 };
     game.screen = 'map';
   } else if (shot === 4) {
-    SH.startStall(game, 4);
+    game.rushMode = false;
+    SH.startStall(game, 20);
     var run = game.run;
     run.diffs.forEach(function (d) { d.found = true; d.bornAt = now - 800; });
     run.found = run.diffs.length;
     run.mistakes = 1;
-    run.combo = 6; run.bestCombo = 8;
+    run.combo = 6; run.bestCombo = 9;
     run.hintsLeft = 2;
-    run.secondsLeft = 63;
-    run.score = 3210;
+    run.secondsLeft = 47;
+    run.score = 3900;
     SH.finishRun(game, true);
   }
   game.frozen = true;
@@ -113,6 +124,17 @@ SH.runSelfTest = function runSelfTest(game) {
     check('help-closes', game.screen === 'play');
     SH.doButton(game, 'map');
     check('map', game.screen === 'map');
+    check('stalls-' + SH.STALLS.length, SH.STALLS.length === 28);
+    check('courses', SH.courseForStall(0) === 'FIRST SERVING' &&
+      SH.courseForStall(27) === 'LAST ORDERS');
+    SH.doButton(game, 'start:27');
+    check('last-stall-lies', game.run.diffs.length === 14);
+    var rushBefore = game.run.rush;
+    SH.pressKey(game, 'r');
+    check('rush-hour-toggle', game.run.rush === !rushBefore &&
+      SH.rushHourScoreMultiplier(game.run) === (game.run.rush ? 2 : 1) &&
+      SH.rushHourDrainMultiplier(game.run) === (game.run.rush ? 1.5 : 1));
+    SH.pressKey(game, 'r');
     var totalDiffs = 0, typeSet = {};
     SH.STALLS.forEach(function (stall, i) {
       var rng = SH.makeRng('stall-' + i + '-house');
@@ -122,8 +144,9 @@ SH.runSelfTest = function runSelfTest(game) {
       forged.diffs.forEach(function (d) { typeSet[d.type] = true; });
       check('forge-' + i, forged.diffs.length === SH.diffsForStall(i) && base.length >= 45);
     });
-    check('total-diffs-' + totalDiffs, totalDiffs >= 130);
-    check('diff-types-' + Object.keys(typeSet).length, Object.keys(typeSet).length >= 6);
+    check('total-diffs-' + totalDiffs, totalDiffs === 317 &&
+      SH.totalLiesAcrossAllStalls() === 317);
+    check('diff-types-' + Object.keys(typeSet).length, Object.keys(typeSet).length === 9);
   } catch (err) {
     log.push('exception:' + err.message);
   }

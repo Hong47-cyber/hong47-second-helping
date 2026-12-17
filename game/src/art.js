@@ -520,7 +520,32 @@ var DRAWERS = {
 
 SH.drawElement = function drawElement(ctx, el, stall) {
   var drawer = DRAWERS[el.kind];
-  if (drawer) drawer(ctx, el, stall);
+  if (!drawer) return;
+  /* Cast shadow: one of the nine disguise tricks flips this. */
+  if (el.shadow) {
+    ctx.fillStyle = 'rgba(43,26,18,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(el.x + el.w / 2 + 5, el.y + el.h - 2,
+      el.w * 0.52, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawer(ctx, el, stall);
+  /* Striped pattern: another trick flips this on plain bodies. */
+  if (el.pattern) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(el.x + 3, el.y + 3, el.w - 6, el.h - 6);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(247,236,210,0.45)';
+    ctx.lineWidth = 5;
+    for (var sx = el.x - el.h; sx < el.x + el.w; sx += 16) {
+      ctx.beginPath();
+      ctx.moveTo(sx, el.y + el.h);
+      ctx.lineTo(sx + el.h, el.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 };
 
 SH.renderPanelCanvas = function renderPanelCanvas(stall, elements) {

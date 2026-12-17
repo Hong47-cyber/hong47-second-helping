@@ -1,6 +1,8 @@
 'use strict';
-/* screens.js — title, the fourteen-stall menu map, help, pause and the
-   served verdict. Every screen keeps the twin-stall art in frame. */
+/* screens.js — title, the twenty-eight-stall course map, help, pause
+   and the served verdict. Every screen keeps the twin-stall art
+   in frame, and the title states the real totals: 28 stalls in
+   four courses, 317 lies, nine disguise tricks, Rush Hour. */
 
 function drawStar(ctx, x, y, r, filled) {
   ctx.save(); ctx.translate(x, y);
@@ -43,7 +45,8 @@ SH.drawTitle = function drawTitle(ctx, game, now) {
   SH.rr(ctx, 252, 30, 776, 108, 12); ctx.stroke(); ctx.setLineDash([]);
   SH.labelText(ctx, 'SECOND HELPING', 640, 60, 56, '#a13d2d');
   SH.labelText(ctx, 'TWIN STALLS — the same stall twice, one order is lying', 640, 102, 20, SH.INK);
-  SH.labelText(ctx, '14 stalls · 139 lies · chef hints · steam lens · daily remix', 640, 126, 15.5, '#7a5a3a');
+  SH.labelText(ctx, '28 stalls · 4 courses · ' + SH.totalLiesAcrossAllStalls() +
+    ' lies · 9 disguise tricks · rush hour · steam lens', 640, 126, 15.5, '#7a5a3a');
 
   var totalStars = Object.keys(game.save.stars).reduce(function (sum, k) {
     return sum + game.save.stars[k];
@@ -56,9 +59,9 @@ SH.drawTitle = function drawTitle(ctx, game, now) {
     (game.save.unlocked > 1 ? 'CONTINUE — ORDER #' : 'START — ORDER #') +
       ('0' + (nextStall + 1)).slice(-2) + ' ' + SH.STALLS[nextStall].name,
     { fill: '#a13d2d', size: 19 });
-  SH.registerButton(ctx, 'map', 416, 634, 214, 42, 'STALL MAP (14)', { size: 16 });
+  SH.registerButton(ctx, 'map', 416, 634, 214, 42, 'STALL MAP (28)', { size: 16 });
   SH.registerButton(ctx, 'remix', 650, 634, 214, 42, 'DAILY REMIX', { fill: '#2e6f6a', size: 16 });
-  SH.labelText(ctx, 'stars ' + totalStars + '/42 · unlocked ' + game.save.unlocked + '/14 stalls',
+  SH.labelText(ctx, 'stars ' + totalStars + '/84 · unlocked ' + game.save.unlocked + '/28 stalls',
     640, 696, 14.5, '#ffd98a');
 };
 
@@ -74,44 +77,58 @@ SH.stallThumb = function stallThumb(game, index) {
 SH.drawMap = function drawMap(ctx, game, now) {
   SH.buttons = [];
   SH.drawBackdrop(ctx);
-  SH.labelText(ctx, 'THE STALL MAP', 640, 44, 40, '#f7ecd2');
-  SH.labelText(ctx, 'fourteen stalls, each twin lying a little harder — pick an open order',
-    640, 78, 17, '#ffd98a');
-  var cols = 7, cardW = 168, cardH = 252, gapX = 12, gapY = 16;
-  var startX = (1280 - (cols * cardW + (cols - 1) * gapX)) / 2;
+  SH.labelText(ctx, 'THE STALL MAP — 28 TWIN STALLS', 640, 38, 36, '#f7ecd2');
+  SH.labelText(ctx, 'four courses of seven · ' + SH.totalLiesAcrossAllStalls() +
+    ' lies · 9 disguise tricks · each twin lying a little harder',
+    640, 68, 16.5, '#ffd98a');
+  var courseColors = ['#2e6f6a', '#c98a2d', '#9c3d54', '#33566b'];
+  var cols = 7, cardW = 158, cardH = 130, gapX = 9, gapY = 10;
+  var startX = 96;
+  for (var row = 0; row < 4; row++) {
+    var rowY = 84 + row * (cardH + gapY);
+    ctx.save();
+    ctx.translate(46, rowY + cardH / 2);
+    ctx.rotate(-Math.PI / 2);
+    SH.labelText(ctx, SH.COURSES[row], 0, 0, 15, courseColors[row]);
+    ctx.restore();
+    ctx.fillStyle = courseColors[row];
+    SH.rr(ctx, 66, rowY, 8, cardH, 4); ctx.fill();
+  }
   SH.STALLS.forEach(function (stall, i) {
     var col = i % cols, row = Math.floor(i / cols);
     var x = startX + col * (cardW + gapX);
-    var y = 100 + row * (cardH + gapY);
+    var y = 84 + row * (cardH + gapY);
     var unlocked = i < game.save.unlocked;
     ctx.fillStyle = '#f7ecd2';
-    SH.rr(ctx, x, y, cardW, cardH, 12); ctx.fill();
+    SH.rr(ctx, x, y, cardW, cardH, 10); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = SH.INK; ctx.stroke();
     ctx.save();
-    SH.rr(ctx, x + 7, y + 7, cardW - 14, 142, 9); ctx.clip();
-    ctx.drawImage(SH.stallThumb(game, i), x + 7, y + 7, cardW - 14, 142);
+    SH.rr(ctx, x + 6, y + 6, cardW - 12, 62, 8); ctx.clip();
+    ctx.drawImage(SH.stallThumb(game, i), x + 6, y + 6, cardW - 12, 62);
     if (!unlocked) {
       ctx.fillStyle = 'rgba(43,26,18,0.62)';
-      ctx.fillRect(x + 7, y + 7, cardW - 14, 142);
+      ctx.fillRect(x + 6, y + 6, cardW - 12, 62);
     }
     ctx.restore();
     if (!unlocked) {
-      SH.labelText(ctx, 'LOCKED', x + cardW / 2, y + 70, 20, '#f7ecd2');
-      SH.labelText(ctx, 'serve #' + ('0' + i).slice(-2) + ' first', x + cardW / 2, y + 96, 13.5, '#ffd98a');
+      SH.labelText(ctx, 'LOCKED', x + cardW / 2, y + 30, 16, '#f7ecd2');
+      SH.labelText(ctx, 'serve #' + ('0' + i).slice(-2) + ' first',
+        x + cardW / 2, y + 52, 12, '#ffd98a');
     }
-    SH.labelText(ctx, '#' + ('0' + (i + 1)).slice(-2) + ' ' + stall.name, x + cardW / 2, y + 166,
-      stall.name.length > 11 ? 13.5 : 16.5, SH.INK);
-    SH.labelText(ctx, stall.place, x + cardW / 2, y + 186, 13, '#7a5a3a');
-    SH.labelText(ctx, SH.diffsForStall(i) + ' lies · ' + SH.formatClock(SH.secondsForStall(i)),
-      x + cardW / 2, y + 206, 13.5, '#a13d2d');
+    SH.labelText(ctx, '#' + ('0' + (i + 1)).slice(-2) + ' ' + stall.name,
+      x + cardW / 2, y + 84, stall.name.length > 11 ? 12.5 : 14.5, SH.INK);
+    SH.labelText(ctx, stall.place, x + cardW / 2, y + 101, 11.5, '#7a5a3a');
+    SH.labelText(ctx, SH.diffsForStall(i) + ' lies · ' +
+      SH.formatClock(SH.secondsForStall(i)), x + 42, y + 119, 12, '#a13d2d');
     for (var s = 0; s < 3; s++) {
-      drawStar(ctx, x + cardW / 2 - 26 + s * 26, y + 228, 11, s < (game.save.stars[i] || 0));
+      drawStar(ctx, x + 104 + s * 20, y + 118, 8.5, s < (game.save.stars[i] || 0));
     }
     if (unlocked) SH.buttons.push({ id: 'start:' + i, x: x, y: y, w: cardW, h: cardH });
   });
   SH.registerButton(ctx, 'title', 16, 664, 170, 42, '← TITLE', { size: 16 });
   SH.registerButton(ctx, 'remix', 1094, 664, 170, 42, 'DAILY REMIX', { fill: '#2e6f6a', size: 16 });
-  SH.labelText(ctx, 'daily remix reseeds today’s lies on your furthest stall', 640, 686, 15, 'rgba(247,236,210,0.8)');
+  SH.labelText(ctx, 'daily remix reseeds today’s lies on your furthest stall · R = Rush Hour x2',
+    640, 686, 15, 'rgba(247,236,210,0.8)');
 };
 
 SH.drawHelp = function drawHelp(ctx, game, now) {
@@ -129,11 +146,13 @@ SH.drawHelp = function drawHelp(ctx, game, now) {
     ['Wrong click = spill.', 'Minus 5 seconds and your combo breaks.'],
     ['Chef hint [H], 3 per order.', 'The chef glows the quadrant hiding a lie. Costs 150.'],
     ['Steam Lens [L].', 'Magnifies the same spot on BOTH twins. Move the mouse.'],
+    ['Nine disguise tricks.', 'Missing, recoloured, moved, added, turned, count, label, shadow, pattern.'],
+    ['Rush Hour [R].', 'The clock drains faster and every lie pays double.'],
     ['Keyboard works.', 'Arrows move the ring, Tab swaps stall, Enter stamps.'],
-    ['Beat the clock.', 'Later stalls hide more lies in less time.']
+    ['Beat the clock.', '28 stalls hide more lies in less time, course by course.']
   ];
   lines.forEach(function (line, i) {
-    var y = 196 + i * 46;
+    var y = 180 + i * 36;
     SH.labelText(ctx, line[0], 340, y, 19, SH.INK, 'left');
     SH.labelText(ctx, line[1], 340, y + 21, 15.5, '#7a5a3a', 'left');
   });

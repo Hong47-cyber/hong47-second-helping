@@ -1,10 +1,13 @@
 'use strict';
 /* differences.js — forging fair lies between the twin panels.
-   Seven kinds of lie, spread across quadrants, each one obvious once
-   known and invisible at a glance: missing, recoloured, moved, added,
-   turned, count-changed and label-changed. */
+   Nine disguise tricks, spread across quadrants, each one obvious
+   once known and invisible at a glance: missing, recoloured, moved,
+   added, turned, count-changed, label-changed, shadow-flipped and
+   pattern-flipped. The first pass plants one of every trick the
+   stall's quota allows, so no two stalls lie the same way. */
 
-SH.DIFF_TYPES = ['missing', 'recoloured', 'moved', 'added', 'turned', 'count', 'label'];
+SH.DIFF_TYPES = ['missing', 'recoloured', 'moved', 'added', 'turned',
+  'count', 'label', 'shadow', 'pattern'];
 
 SH.cloneElements = function cloneElements(elements) {
   return elements.map(function (el) {
@@ -24,6 +27,8 @@ function typesForElement(el) {
   if (['fish', 'teapot', 'cat', 'taco', 'tool', 'skewer', 'cup', 'glass', 'poster'].indexOf(el.kind) >= 0) types.push('turned');
   if (['stack', 'crate', 'bunting', 'lantern', 'plant', 'bucket', 'towel', 'pot'].indexOf(el.kind) >= 0) types.push('count');
   if (el.label || el.lines) types.push('label');
+  if (typeof el.shadow === 'boolean') types.push('shadow');
+  if (typeof el.pattern === 'boolean') types.push('pattern');
   return types;
 }
 
@@ -52,10 +57,11 @@ SH.forgeDifferences = function forgeDifferences(baseElements, stall, rng, count)
   var usedIds = {};
   var quadrantCount = [0, 0, 0, 0];
 
-  function farFromOthers(x, y) {
+  function farFromOthers(x, y, minDist) {
+    var limit = minDist || 78;
     return diffs.every(function (d) {
       var dx = d.x - x, dy = d.y - y;
-      return dx * dx + dy * dy > 78 * 78;
+      return dx * dx + dy * dy > limit * limit;
     });
   }
   function record(el, type, cx, cy) {
@@ -90,6 +96,10 @@ SH.forgeDifferences = function forgeDifferences(baseElements, stall, rng, count)
       } else {
         twin.label = mutatedLabel(el.label, rng);
       }
+    } else if (type === 'shadow') {
+      twin.shadow = !el.shadow;
+    } else if (type === 'pattern') {
+      twin.pattern = !el.pattern;
     }
     record(el, type, cx, cy);
   }
@@ -125,12 +135,15 @@ SH.forgeDifferences = function forgeDifferences(baseElements, stall, rng, count)
     });
     if (best) applyLie(best, type);
   });
-  /* Second pass: fill up to the stall's quota. */
+  /* Second pass: fill up to the stall's quota. Late stalls hide
+     up to 14 lies, so the spacing floor eases in steps rather
+     than leaving the quota short; markers stay distinct. */
   var guard = 0;
-  while (diffs.length < count && guard++ < 300) {
+  while (diffs.length < count && guard++ < 900) {
     var el2 = rng.pick(shuffled);
     if (usedIds[el2.id]) continue;
-    if (!farFromOthers(el2.x + el2.w / 2, el2.y + el2.h / 2)) continue;
+    var minDist = guard < 150 ? 74 : (guard < 400 ? 64 : 54);
+    if (!farFromOthers(el2.x + el2.w / 2, el2.y + el2.h / 2, minDist)) continue;
     applyLie(el2, rng.pick(typesForElement(el2)));
   }
   return { left: left, right: right, diffs: diffs };

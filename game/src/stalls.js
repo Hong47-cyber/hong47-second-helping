@@ -1,10 +1,12 @@
 'use strict';
-/* stalls.js — the fourteen twin stalls and the dense scene builder.
-   Every stall is the same beloved street corner dressed differently:
-   awning, sign, lantern string, two shelf rows, a menu board, hanging
-   tools, a steaming counter and a cluttered floor. 45-70 readable
-   vector elements per panel, all placed on fixed slots with seeded
-   jitter so differences can hide by design, never by pixel-hunting. */
+/* stalls.js — twenty-eight twin stalls in four courses of seven,
+   and the dense scene builder. Every stall is the same beloved
+   street corner dressed differently: awning, sign, lantern string,
+   two shelf rows, a menu board, hanging tools, a steaming counter
+   and a cluttered floor. 45-70 readable vector elements per panel,
+   all placed on fixed slots with seeded jitter so differences can
+   hide by design, never by pixel-hunting. Morning, midday, dusk
+   and night palettes rotate through the courses. */
 
 SH.PANEL_W = 592;
 SH.PANEL_H = 550;
@@ -65,21 +67,91 @@ SH.STALLS = [
   { name: 'CACAO CORNER', place: 'Chocolate Arcade', hero: 'bar', night: false,
     awning: ['#4e3428', '#f0e0c0'], wall: '#ecdcbc', wood: '#6e4f30', accent: '#9c3d54', teal: '#38655e',
     jars: ['70%', '85%', 'NIB', 'COCOA', 'HAZEL', 'ORANGE', 'SEA SALT'],
-    menu: [['TRUFFLE', '4'], ['BAR 70%', '6'], ['HOT CACAO', '5'], ['FONDUE', '9']] }
+    menu: [['TRUFFLE', '4'], ['BAR 70%', '6'], ['HOT CACAO', '5'], ['FONDUE', '9']] },
+  { name: 'PIZZA FORNO', place: 'Oven Street', hero: 'bread', night: false,
+    awning: ['#a63a2a', '#f6e7c8'], wall: '#f2dfba', wood: '#7c4f2a', accent: '#a63a2a', teal: '#4a6b57',
+    jars: ['BASIL', 'MOZZ', 'TOMATO', 'OREGANO', 'GARLIC', 'OLIVE', 'CHILI'],
+    menu: [['MARGHERITA', '9'], ['DIAVOLA', '11'], ['FUNGHI', '10'], ['SLICE', '4']] },
+  { name: 'BURGER BARN', place: 'Depot Yard', hero: 'bread', night: false,
+    awning: ['#c25434', '#f8eed0'], wall: '#f3e2b8', wood: '#8a5a33', accent: '#b3402e', teal: '#38618c',
+    jars: ['PICKLE', 'ONION', 'CHEDDAR', 'BACON', 'LETTUCE', 'SAUCE', 'SESAME'],
+    menu: [['CLASSIC', '8'], ['DOUBLE', '11'], ['SMASH', '9'], ['FRIES', '4']] },
+  { name: 'SUSHI SORA', place: 'Harbour Steps', hero: 'fish', night: true,
+    awning: ['#2f4858', '#e8d9b0'], wall: '#3c4048', wood: '#5f4630', accent: '#c96f7a', teal: '#3f6b63',
+    jars: ['WASABI', 'GINGER', 'SOY', 'RICE', 'NORI', 'TOBIKO', 'YUZU'],
+    menu: [['NIGIRI x8', '14'], ['MAKI', '9'], ['SASHIMI', '16'], ['MISO', '4']] },
+  { name: 'CURRY CLUB', place: 'Monsoon Lane', hero: 'bowl', night: false,
+    awning: ['#c97b2d', '#f3e0ba'], wall: '#efdcb2', wood: '#7c4f2a', accent: '#9c3d54', teal: '#2e6f6a',
+    jars: ['TURMERIC', 'CARDAMOM', 'CLOVE', 'FENNEL', 'MUSTARD', 'TAMARIND', 'MINT'],
+    menu: [['MADRAS', '10'], ['KORMA', '10'], ['VINDALOO', '12'], ['NAAN', '3']] },
+  { name: 'WAFFLE WAGON', place: 'Fairground Gate', hero: 'bread', night: false,
+    awning: ['#d08a2d', '#f8ecd4'], wall: '#f4e4c0', wood: '#96683a', accent: '#c25434', teal: '#7a4a7e',
+    jars: ['MAPLE', 'BUTTER', 'BERRY', 'CREAM', 'CINNAMON', 'HAZEL', 'HONEY'],
+    menu: [['CLASSIC', '6'], ['BERRY STACK', '8'], ['CHOCO', '7'], ['MINI x4', '5']] },
+  { name: 'SOUP SOCIETY', place: 'Rainy Arcade', hero: 'bowl', night: false,
+    awning: ['#4a7d8c', '#eef0da'], wall: '#e6e2c6', wood: '#77512f', accent: '#c25434', teal: '#4a7d8c',
+    jars: ['LEEK', 'CELERY', 'THYME', 'BAY', 'CARROT', 'PEPPER', 'CREAM'],
+    menu: [['TOMATO', '6'], ['MUSHROOM', '7'], ['LENTIL', '6'], ['ROLL +', '2']] },
+  { name: 'KEBAB KING', place: 'Ember Alley', hero: 'skewer', night: true,
+    awning: ['#6e2f24', '#e3cf9e'], wall: '#46322c', wood: '#5f3d22', accent: '#e08a3a', teal: '#3f6b63',
+    jars: ['SUMAC', 'HARISSA', 'YOGURT', 'PARSLEY', 'ONION', 'PAPRIKA', 'LEMON'],
+    menu: [['LAMB', '10'], ['CHICKEN', '9'], ['MIXED GRILL', '14'], ['WRAP', '8']] },
+  { name: 'PANCAKE PAN', place: 'Sunrise Court', hero: 'stack', night: false,
+    awning: ['#c96f7a', '#f8ecd4'], wall: '#f2e3c4', wood: '#96683a', accent: '#a13d2d', teal: '#4a7d8c',
+    jars: ['MAPLE', 'BLUEBERRY', 'LEMON', 'SUGAR', 'BUTTER', 'JAM', 'CREAM'],
+    menu: [['STACK x3', '7'], ['LEMON', '6'], ['BERRY', '8'], ['SHORT', '5']] },
+  { name: 'CHEESE WHEEL', place: 'Cellar Steps', hero: 'bar', night: false,
+    awning: ['#c98a2d', '#f3e3c2'], wall: '#ecdcbc', wood: '#6e4f30', accent: '#8c4a2f', teal: '#5d7a52',
+    jars: ['BRIE', 'GOUDA', 'BLUE', 'COMTE', 'WAX', 'HONEY', 'WALNUT'],
+    menu: [['BOARD', '12'], ['TOASTIE', '7'], ['FONDUE', '11'], ['WEDGE', '6']] },
+  { name: 'HONEY HIVE', place: 'Orchard Wall', hero: 'teapot', night: false,
+    awning: ['#d9a441', '#f8eed0'], wall: '#f3e4ba', wood: '#8a5a33', accent: '#b97a1e', teal: '#5d7a52',
+    jars: ['ACACIA', 'ORANGE', 'LAVENDER', 'COMB', 'POLLEN', 'BEESWAX', 'CLOVER'],
+    menu: [['JAR 250g', '9'], ['COMB CUT', '11'], ['HONEY TEA', '4'], ['STICK', '2']] },
+  { name: 'MUSHROOM CO', place: 'Forest Gate', hero: 'fruit', night: true,
+    awning: ['#4a5d3a', '#e3cf9e'], wall: '#3e4038', wood: '#5f4630', accent: '#c97b2d', teal: '#3f6b63',
+    jars: ['PORCINI', 'SHIITAKE', 'ENOKI', 'MOREL', 'CHANTREL', 'DRIED', 'THYME'],
+    menu: [['RISOTTO', '11'], ['SKEWER', '8'], ['SOUP', '7'], ['TOAST', '6']] },
+  { name: 'BERRY BASKET', place: 'Hedgerow Lane', hero: 'fruit', night: false,
+    awning: ['#7a4a7e', '#f3e0ba'], wall: '#efdcb2', wood: '#7c4f2a', accent: '#9c3d54', teal: '#4a6b57',
+    jars: ['STRAWB', 'RASPBRY', 'BLUEBRY', 'BLACKBRY', 'CURRANT', 'MINT', 'CREAM'],
+    menu: [['PUNNET', '6'], ['PIE', '7'], ['SMOOTHIE', '5'], ['JAM', '5']] },
+  { name: 'PRETZEL POST', place: 'Station Steps', hero: 'bread', night: false,
+    awning: ['#8c5a2b', '#f0e0c0'], wall: '#ecdcbc', wood: '#6e4f30', accent: '#a63a2a', teal: '#38655e',
+    jars: ['SALT', 'SESAME', 'POPPY', 'MUSTARD', 'CHEESE', 'HERB', 'SUGAR'],
+    menu: [['CLASSIC', '4'], ['CHEESE', '5'], ['SWEET', '4'], ['MINI x6', '6']] },
+  { name: 'MIDNIGHT MELT', place: 'Last Train Row', hero: 'taco', night: true,
+    awning: ['#33566b', '#e8d9b0'], wall: '#363a44', wood: '#5f4630', accent: '#e08a3a', teal: '#33566b',
+    jars: ['CHEDDAR', 'GRUYERE', 'TOMATO', 'PICKLE', 'MUSTARD', 'ONION', 'CHILI'],
+    menu: [['MELT', '8'], ['TRIPLE', '10'], ['SOUP DIP', '3'], ['FRIES', '4']] }
 ];
 
 SH.ITEM_COLORS = ['#b3402e', '#2e6f6a', '#c98a2d', '#7a4a7e', '#4a7d4a', '#c96f7a', '#38618c', '#a9713a'];
-SH.diffsForStall = function diffsForStall(index) { return 9 + (index >= 5 ? 1 : 0) + (index >= 10 ? 1 : 0); };
-SH.secondsForStall = function secondsForStall(index) { return 165 - index * 6; };
-SH.radiusForStall = function radiusForStall(index) { return 36 - index * 0.9; };
+/* Difficulty climbs across all 28 stalls: 9 lies up to 14, the
+   clock shrinks from 2:50 to 1:29 and the click radius tightens. */
+SH.diffsForStall = function diffsForStall(index) {
+  return 9 + Math.floor(index / 5);
+};
+SH.secondsForStall = function secondsForStall(index) { return 170 - index * 3; };
+SH.radiusForStall = function radiusForStall(index) { return 36 - index * 0.45; };
 
 /* Build the element list for one panel. Element: {id,kind,x,y,w,h,c,label,flip,n,lines} */
 SH.buildSceneElements = function buildSceneElements(stall, rng) {
   var els = [];
   var nextId = 1;
+  var shadowKinds = ['pot', 'stack', 'teapot', 'stool', 'crate', 'cat',
+    'bucket', 'bowl', 'taco', 'bread', 'fish', 'fruit', 'steamer',
+    'cup', 'sack', 'cone', 'skewer', 'glass', 'bar'];
+  var patternKinds = ['pot', 'stool', 'crate', 'towel', 'bucket', 'sack'];
   function add(kind, x, y, w, h, extra) {
     var el = { id: nextId++, kind: kind, x: x, y: y, w: w, h: h,
       c: rng.pick(SH.ITEM_COLORS), label: '', flip: false, n: 3, lines: null };
+    /* Two disguise surfaces a lie can flip: a cast shadow under
+       counter and floor pieces, and a striped pattern on plain
+       bodies. Both are seeded per element, so twins match until
+       the forge flips one. */
+    if (shadowKinds.indexOf(kind) >= 0 && y >= 320) el.shadow = rng.chance(0.55);
+    if (patternKinds.indexOf(kind) >= 0) el.pattern = rng.chance(0.4);
     if (extra) for (var k in extra) el[k] = extra[k];
     els.push(el);
     return el;

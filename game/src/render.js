@@ -52,9 +52,12 @@ SH.drawHeader = function drawHeader(ctx, game, now) {
   ctx.beginPath(); ctx.moveTo(150, -42); ctx.lineTo(150, 42); ctx.stroke(); ctx.setLineDash([]);
   SH.labelText(ctx, 'ORDER #' + ('0' + (run.stallIndex + 1)).slice(-2) + ' · ' + run.stall.name,
     -196, -20, 22, SH.INK, 'left');
-  SH.labelText(ctx, run.stall.place + ' — one twin is lying ' + run.diffs.length + ' times',
+  SH.labelText(ctx, run.stall.place + ' · ' + SH.courseForStall(run.stallIndex),
     -196, 8, 15.5, '#7a5a3a', 'left');
-  SH.labelText(ctx, 'click either stall', -196, 29, 13.5, '#a13d2d', 'left');
+  SH.labelText(ctx, run.rush
+    ? 'RUSH HOUR x2 — faster clock, double pay'
+    : 'one twin is lying — click either stall',
+    -196, 29, 13.5, '#a13d2d', 'left');
   SH.labelText(ctx, String(run.diffs.length), 179, -12, 34, '#a13d2d');
   SH.labelText(ctx, 'LIES', 179, 20, 13, SH.INK);
   ctx.restore();
@@ -142,13 +145,12 @@ SH.drawPanels = function drawPanels(ctx, game, now) {
       ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]);
       ctx.strokeRect(ox + qx + 4, oy + qy + 4, SH.PANEL_W / 2 - 8, SH.PANEL_H / 2 - 8);
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(43,26,18,0.88)';
-      SH.rr(ctx, ox + qx + SH.PANEL_W / 4 - 118, oy + qy + 10, 236, 32, 9); ctx.fill();
-      SH.labelText(ctx, 'CHEF SAYS: LOOK HERE', ox + qx + SH.PANEL_W / 4, oy + qy + 27, 16.5, '#ffd98a');
     }
     run.diffs.forEach(function (d) {
       if (d.found) SH.drawMarker(ctx, ox + d.x, oy + d.y, now, d.bornAt);
     });
+    /* The hint banner itself is drawn after the Steam Lens, in
+       drawHintBanners, so neither markers nor lens cover it. */
     if (run.spillAt && now - run.spillAt.at < 700 && run.spillAt.panel === p) {
       var t = (now - run.spillAt.at) / 700;
       ctx.strokeStyle = 'rgba(163,61,45,' + (1 - t) + ')'; ctx.lineWidth = 5;
@@ -173,6 +175,7 @@ SH.drawPanels = function drawPanels(ctx, game, now) {
   ctx.restore();
   SH.drawSteamParticles(ctx, game, now);
   if (run.lensOn) SH.drawSteamLens(ctx, game, now);
+  SH.drawHintBanners(ctx, game, now);
   if (game.keyboardCursor) {
     var cx = (run.cursorPanel === 0 ? SH.LAYOUT.leftX : SH.LAYOUT.rightX) + run.cursorX;
     var cy = SH.LAYOUT.panelY + run.cursorY;
@@ -185,6 +188,20 @@ SH.drawPanels = function drawPanels(ctx, game, now) {
     ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 28);
     ctx.stroke();
   }
+};
+
+SH.drawHintBanners = function drawHintBanners(ctx, game, now) {
+  var run = game.run;
+  if (run.hintQuadrant < 0 || now >= run.hintUntil) return;
+  var qx = (run.hintQuadrant % 2) * SH.PANEL_W / 2;
+  var qy = Math.floor(run.hintQuadrant / 2) * SH.PANEL_H / 2;
+  var bannerY = SH.LAYOUT.panelY + qy + (qy === 0 ? 50 : 10);
+  [SH.LAYOUT.leftX, SH.LAYOUT.rightX].forEach(function (ox) {
+    ctx.fillStyle = 'rgba(43,26,18,0.92)';
+    SH.rr(ctx, ox + qx + SH.PANEL_W / 4 - 118, bannerY, 236, 32, 9); ctx.fill();
+    SH.labelText(ctx, 'CHEF SAYS: LOOK HERE',
+      ox + qx + SH.PANEL_W / 4, bannerY + 17, 16.5, '#ffd98a');
+  });
 };
 
 SH.spawnSteamBurst = function spawnSteamBurst(game, x, y) {
@@ -271,18 +288,20 @@ SH.drawSteamLens = function drawSteamLens(ctx, game, now) {
 SH.drawFooter = function drawFooter(ctx, game, now) {
   var run = game.run;
   var hintReady = run.hintsLeft > 0 && now >= run.hintCooldownUntil;
-  SH.registerButton(ctx, 'hint', 16, 672, 196, 40,
+  SH.registerButton(ctx, 'hint', 16, 672, 190, 40,
     'CHEF HINT ?  x' + run.hintsLeft + '  [H]',
-    { fill: hintReady ? '#2e6f6a' : '#6b5a48', size: 16 });
-  SH.registerButton(ctx, 'lens', 224, 672, 220, 40,
+    { fill: hintReady ? '#2e6f6a' : '#6b5a48', size: 15.5 });
+  SH.registerButton(ctx, 'lens', 214, 672, 210, 40,
     run.lensOn ? 'STEAM LENS: ON  [L]' : 'STEAM LENS  [L]',
-    { fill: run.lensOn ? '#c98a2d' : '#8c4a2f', size: 16, color: run.lensOn ? '#2b1a12' : '#f7ecd2' });
-  SH.registerButton(ctx, 'pause', 456, 672, 150, 40, 'PAUSE  [P]', { size: 16 });
-  SH.registerButton(ctx, 'map', 618, 672, 170, 40, 'STALL MAP', { size: 16 });
-  SH.registerButton(ctx, 'help', 800, 672, 130, 40, 'HELP', { size: 16 });
-  SH.registerButton(ctx, 'mute', 942, 672, 150, 40,
+    { fill: run.lensOn ? '#c98a2d' : '#8c4a2f', size: 15.5, color: run.lensOn ? '#2b1a12' : '#f7ecd2' });
+  SH.registerButton(ctx, 'rush', 432, 672, 190, 40,
+    run.rush ? 'RUSH HOUR: ON x2' : 'RUSH HOUR x2  [R]',
+    { fill: run.rush ? '#a13d2d' : '#8c4a2f', size: 15.5 });
+  SH.registerButton(ctx, 'pause', 630, 672, 140, 40, 'PAUSE  [P]', { size: 15.5 });
+  SH.registerButton(ctx, 'map', 778, 672, 170, 40, 'STALL MAP (28)', { size: 15.5 });
+  SH.registerButton(ctx, 'help', 956, 672, 130, 40, 'HELP', { size: 15.5 });
+  SH.registerButton(ctx, 'mute', 1094, 672, 170, 40,
     SH.audio.muted ? 'SOUND: OFF [M]' : 'SOUND: ON [M]', { size: 15 });
-  SH.labelText(ctx, 'arrows + Enter works too', 1178, 693, 14, 'rgba(247,236,210,0.75)');
   if (run.message && now < run.messageUntil) {
     ctx.fillStyle = 'rgba(43,26,18,0.92)';
     SH.rr(ctx, 390, 618, 500, 40, 10); ctx.fill();

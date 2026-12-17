@@ -6,7 +6,7 @@
 SH.SAVE_KEY = 'second-helping-twin-stalls-v1';
 
 SH.loadSave = function loadSave() {
-  var fallback = { unlocked: 1, stars: {}, best: {}, muted: false, remixBest: 0 };
+  var fallback = { unlocked: 1, stars: {}, best: {}, muted: false, remixBest: 0, rush: false };
   try {
     var raw = window.localStorage.getItem(SH.SAVE_KEY);
     if (!raw) return fallback;
@@ -46,6 +46,7 @@ SH.newRun = function newRun(stallIndex, seedText) {
     secondsTotal: SH.secondsForStall(stallIndex),
     radius: SH.radiusForStall(stallIndex),
     startedAt: 0,
+    rush: false,
     finished: false,
     won: false,
     shakeUntil: 0,
